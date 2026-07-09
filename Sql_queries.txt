@@ -1,0 +1,648 @@
+-- ============================================================
+-- F1 FAN PLATFORM — SQL QUERY SCENARIOS
+-- ============================================================
+-- 6 Scenarios | 12–13 Queries Each
+-- ============================================================
+
+
+-- ============================================================
+-- SCENARIO 1: Race Events & Results
+-- Explore race schedules, results, standings, and circuits.
+-- ============================================================
+
+-- Q1: List all upcoming race events sorted by date
+SELECT Race_ID, Grand_Prix_Name, Circuit_Name, Country, Race_Date
+FROM Race_Event
+WHERE Race_Date >= CURRENT_DATE
+ORDER BY Race_Date ASC;
+
+-- Q2: Get the top 3 finishers of a specific Grand Prix
+SELECT rr.Rank, d.Driver_Name, d.Nationality,
+       rr.Time_Taken, rr.Points
+FROM Race_Result rr
+JOIN Driver d     ON rr.Driver_ID = d.Driver_ID
+JOIN Race_Event re ON rr.Race_ID  = re.Race_ID
+WHERE re.Grand_Prix_Name = 'Monaco Grand Prix'
+ORDER BY rr.Rank ASC
+LIMIT 3;
+
+-- Q3: Count total races held per country
+SELECT Country, COUNT(*) AS Total_Races
+FROM Race_Event
+GROUP BY Country
+ORDER BY Total_Races DESC;
+
+-- Q4: Find the driver with the most points in a single race
+SELECT d.Driver_Name, re.Grand_Prix_Name, rr.Points
+FROM Race_Result rr
+JOIN Driver d      ON rr.Driver_ID = d.Driver_ID
+JOIN Race_Event re ON rr.Race_ID   = re.Race_ID
+ORDER BY rr.Points DESC
+LIMIT 1;
+
+-- Q5: Get all race results for a specific driver across all seasons
+SELECT re.Grand_Prix_Name, re.Race_Date, rr.Rank,
+       rr.Time_Taken, rr.Laps, rr.Points
+FROM Race_Result rr
+JOIN Race_Event re ON rr.Race_ID   = re.Race_ID
+JOIN Driver d      ON rr.Driver_ID = d.Driver_ID
+WHERE d.Driver_Name = 'Lewis Hamilton'
+ORDER BY re.Race_Date DESC;
+
+-- Q6: Total points earned per driver across all races
+SELECT d.Driver_Name, SUM(rr.Points) AS Total_Points
+FROM Race_Result rr
+JOIN Driver d ON rr.Driver_ID = d.Driver_ID
+GROUP BY d.Driver_Name
+ORDER BY Total_Points DESC;
+
+-- Q7: Get races where more than 50 laps were completed on average
+SELECT re.Grand_Prix_Name, AVG(rr.Laps) AS Avg_Laps
+FROM Race_Result rr
+JOIN Race_Event re ON rr.Race_ID = re.Race_ID
+GROUP BY re.Grand_Prix_Name
+HAVING AVG(rr.Laps) > 50
+ORDER BY Avg_Laps DESC;
+
+-- Q8: Find races with no registered results yet
+SELECT re.Race_ID, re.Grand_Prix_Name, re.Race_Date
+FROM Race_Event re
+LEFT JOIN Race_Result rr ON re.Race_ID = rr.Race_ID
+WHERE rr.Result_ID IS NULL;
+
+-- Q9: Get distinct circuits used in the last 5 race events
+SELECT DISTINCT Circuit_Name, Country
+FROM Race_Event
+ORDER BY Race_Date DESC
+LIMIT 5;
+
+-- Q10: List drivers who finished in 1st place more than twice
+SELECT d.Driver_Name, COUNT(*) AS Wins
+FROM Race_Result rr
+JOIN Driver d ON rr.Driver_ID = d.Driver_ID
+WHERE rr.Rank = 1
+GROUP BY d.Driver_Name
+HAVING COUNT(*) > 2
+ORDER BY Wins DESC;
+
+-- Q11: Average points per race for each driver (minimum 3 races)
+SELECT d.Driver_Name,
+       ROUND(AVG(rr.Points), 2) AS Avg_Points_Per_Race,
+       COUNT(*) AS Races_Entered
+FROM Race_Result rr
+JOIN Driver d ON rr.Driver_ID = d.Driver_ID
+GROUP BY d.Driver_Name
+HAVING COUNT(*) >= 3
+ORDER BY Avg_Points_Per_Race DESC;
+
+-- Q12: Get the race winner per Grand Prix with finishing time
+SELECT re.Grand_Prix_Name, d.Driver_Name, rr.Time_Taken
+FROM Race_Result rr
+JOIN Race_Event re ON rr.Race_ID   = re.Race_ID
+JOIN Driver d      ON rr.Driver_ID = d.Driver_ID
+WHERE rr.Rank = 1
+ORDER BY re.Race_Date DESC;
+
+
+-- ============================================================
+-- SCENARIO 2: Driver & Team Performance
+-- Driver careers, team histories, championships, and pairings.
+-- ============================================================
+
+-- Q1: List all drivers with more than 5 career wins
+SELECT Driver_Name, Nationality, Career_Wins,
+       Championships_Won, Points
+FROM Driver
+WHERE Career_Wins > 5
+ORDER BY Career_Wins DESC;
+
+-- Q2: Get each team with their drivers for a given season
+SELECT t.Team_Name, d.Driver_Name, dt.Season_Year
+FROM Driver_Team dt
+JOIN Driver d ON dt.Driver_ID = d.Driver_ID
+JOIN Team   t ON dt.Team_ID   = t.Team_ID
+WHERE dt.Season_Year = 2024
+ORDER BY t.Team_Name;
+
+-- Q3: Find teams that have won at least one championship
+SELECT Team_Name, Team_Principal,
+       Base_Location, Championships_Won
+FROM Team
+WHERE Championships_Won >= 1
+ORDER BY Championships_Won DESC;
+
+-- Q4: Get the youngest driver currently registered
+SELECT Driver_Name, Nationality, Date_of_Birth,
+       AGE(Date_of_Birth) AS Age
+FROM Driver
+ORDER BY Date_of_Birth DESC
+LIMIT 1;
+
+-- Q5: Count the number of drivers per nationality
+SELECT Nationality, COUNT(*) AS Total_Drivers
+FROM Driver
+GROUP BY Nationality
+ORDER BY Total_Drivers DESC;
+
+-- Q6: Get drivers who have raced for more than one team
+SELECT d.Driver_Name, COUNT(DISTINCT dt.Team_ID) AS Teams_Raced_For
+FROM Driver_Team dt
+JOIN Driver d ON dt.Driver_ID = d.Driver_ID
+GROUP BY d.Driver_Name
+HAVING COUNT(DISTINCT dt.Team_ID) > 1
+ORDER BY Teams_Raced_For DESC;
+
+-- Q7: List team principals and their base locations
+SELECT Team_Name, Team_Principal, Base_Location
+FROM Team
+ORDER BY Team_Name ASC;
+
+-- Q8: Find drivers who have never scored a point
+SELECT Driver_Name, Nationality, Career_Wins
+FROM Driver
+WHERE Points = 0 OR Points IS NULL;
+
+-- Q9: Get teams with more than 3 drivers over all seasons
+SELECT t.Team_Name, COUNT(DISTINCT dt.Driver_ID) AS Total_Drivers
+FROM Driver_Team dt
+JOIN Team t ON dt.Team_ID = t.Team_ID
+GROUP BY t.Team_Name
+HAVING COUNT(DISTINCT dt.Driver_ID) > 3
+ORDER BY Total_Drivers DESC;
+
+-- Q10: Compare championship wins between drivers and their teams
+SELECT d.Driver_Name, d.Championships_Won AS Driver_Champ,
+       t.Team_Name,   t.Championships_Won AS Team_Champ
+FROM Driver_Team dt
+JOIN Driver d ON dt.Driver_ID = d.Driver_ID
+JOIN Team   t ON dt.Team_ID   = t.Team_ID
+ORDER BY d.Championships_Won DESC;
+
+-- Q11: Get a specific driver's full season history
+SELECT d.Driver_Name, t.Team_Name, dt.Season_Year
+FROM Driver_Team dt
+JOIN Driver d ON dt.Driver_ID = d.Driver_ID
+JOIN Team   t ON dt.Team_ID   = t.Team_ID
+WHERE d.Driver_Name = 'Max Verstappen'
+ORDER BY dt.Season_Year;
+
+-- Q12: Rank all drivers by total career points (leaderboard)
+SELECT RANK() OVER (ORDER BY Points DESC) AS Position,
+       Driver_Name, Nationality, Points, Career_Wins
+FROM Driver;
+
+-- Q13: Get teams with no drivers assigned in the current season
+SELECT t.Team_Name
+FROM Team t
+WHERE t.Team_ID NOT IN (
+    SELECT Team_ID FROM Driver_Team
+    WHERE Season_Year = EXTRACT(YEAR FROM CURRENT_DATE)
+);
+
+
+-- ============================================================
+-- SCENARIO 3: Ticket Booking & Availability
+-- Ticket inventory, bookings, seat categories, and pricing.
+-- ============================================================
+
+-- Q1: List all available tickets for a specific race
+SELECT t.Ticket_ID, re.Grand_Prix_Name, t.Seat_Category,
+       t.Price, t.Ticket_Availability
+FROM Ticket t
+JOIN Race_Event re ON t.Race_ID = re.Race_ID
+WHERE re.Grand_Prix_Name = 'British Grand Prix'
+  AND t.Ticket_Availability > 0
+ORDER BY t.Price ASC;
+
+-- Q2: Get total ticket revenue per race
+SELECT re.Grand_Prix_Name,
+       SUM(t.Price * t.Quantity) AS Total_Revenue
+FROM Ticket t
+JOIN Race_Event re ON t.Race_ID = re.Race_ID
+GROUP BY re.Grand_Prix_Name
+ORDER BY Total_Revenue DESC;
+
+-- Q3: Find seat categories with no remaining availability
+SELECT re.Grand_Prix_Name, t.Seat_Category, t.Price
+FROM Ticket t
+JOIN Race_Event re ON t.Race_ID = re.Race_ID
+WHERE t.Ticket_Availability = 0;
+
+-- Q4: Get the most expensive ticket across all races
+SELECT re.Grand_Prix_Name, t.Seat_Category, t.Price
+FROM Ticket t
+JOIN Race_Event re ON t.Race_ID = re.Race_ID
+ORDER BY t.Price DESC
+LIMIT 1;
+
+-- Q5: Count distinct seat categories available per race
+SELECT re.Grand_Prix_Name,
+       COUNT(DISTINCT t.Seat_Category) AS Category_Count
+FROM Ticket t
+JOIN Race_Event re ON t.Race_ID = re.Race_ID
+GROUP BY re.Grand_Prix_Name
+ORDER BY Category_Count DESC;
+
+-- Q6: Get total tickets booked on a specific date
+SELECT re.Grand_Prix_Name, SUM(t.Quantity) AS Tickets_Booked
+FROM Ticket t
+JOIN Race_Event re ON t.Race_ID = re.Race_ID
+WHERE t.Booking_Date = '2024-03-15'
+GROUP BY re.Grand_Prix_Name;
+
+-- Q7: Average ticket price per race
+SELECT re.Grand_Prix_Name,
+       ROUND(AVG(t.Price), 2) AS Avg_Price
+FROM Ticket t
+JOIN Race_Event re ON t.Race_ID = re.Race_ID
+GROUP BY re.Grand_Prix_Name
+ORDER BY Avg_Price DESC;
+
+-- Q8: Find races where VIP tickets are still available
+SELECT re.Grand_Prix_Name, re.Race_Date,
+       t.Ticket_Availability, t.Price
+FROM Ticket t
+JOIN Race_Event re ON t.Race_ID = re.Race_ID
+WHERE t.Seat_Category ILIKE '%VIP%'
+  AND t.Ticket_Availability > 0
+ORDER BY re.Race_Date ASC;
+
+-- Q9: Tickets booked in the last 30 days
+SELECT t.Ticket_ID, re.Grand_Prix_Name,
+       t.Seat_Category, t.Quantity, t.Booking_Date
+FROM Ticket t
+JOIN Race_Event re ON t.Race_ID = re.Race_ID
+WHERE t.Booking_Date >= CURRENT_DATE - INTERVAL '30 days'
+ORDER BY t.Booking_Date DESC;
+
+-- Q10: Total quantity of tickets per seat category across all races
+SELECT Seat_Category,
+       SUM(Quantity)            AS Total_Tickets_Sold,
+       SUM(Ticket_Availability) AS Remaining
+FROM Ticket
+GROUP BY Seat_Category
+ORDER BY Total_Tickets_Sold DESC;
+
+-- Q11: Find the race with the highest total ticket demand
+SELECT re.Grand_Prix_Name,
+       SUM(t.Quantity) AS Total_Demand
+FROM Ticket t
+JOIN Race_Event re ON t.Race_ID = re.Race_ID
+GROUP BY re.Grand_Prix_Name
+ORDER BY Total_Demand DESC
+LIMIT 1;
+
+-- Q12: Races with fully sold-out tickets in all categories
+SELECT re.Grand_Prix_Name
+FROM Ticket t
+JOIN Race_Event re ON t.Race_ID = re.Race_ID
+GROUP BY re.Grand_Prix_Name
+HAVING MAX(t.Ticket_Availability) = 0;
+
+
+-- ============================================================
+-- SCENARIO 4: Merchandise, Orders & Cart
+-- Product browsing, cart management, order tracking, purchases.
+-- ============================================================
+
+-- Q1: List all merchandise for a specific F1 team
+SELECT m.Product_ID, m.Product_Name, m.Price,
+       m.Available_Quantity, m.Product_Category
+FROM Merchandise m
+JOIN Team t ON m.Team_ID = t.Team_ID
+WHERE t.Team_Name = 'Red Bull Racing'
+ORDER BY m.Price ASC;
+
+-- Q2: Get items currently in a user's active cart
+SELECT m.Product_Name, ci.Quantity,
+       m.Price, (ci.Quantity * m.Price) AS Subtotal
+FROM Cart_Item ci
+JOIN Cart c        ON ci.Cart_ID   = c.Cart_ID
+JOIN Merchandise m ON ci.Product_ID = m.Product_ID
+WHERE c.User_ID = 3 AND c.Cart_Status = 'active';
+
+-- Q3: Get full order history for a user with order totals
+SELECT o.Order_ID, o.Order_Date, o.Order_Status,
+       SUM(oi.Quantity * oi.Price_at_Purchase) AS Order_Total
+FROM Orders o
+JOIN Order_Item oi ON o.Order_ID = oi.Order_ID
+WHERE o.User_ID = 3
+GROUP BY o.Order_ID, o.Order_Date, o.Order_Status
+ORDER BY o.Order_Date DESC;
+
+-- Q4: Find best-selling products by total quantity ordered
+SELECT m.Product_Name, m.Product_Category,
+       SUM(oi.Quantity) AS Total_Sold
+FROM Order_Item oi
+JOIN Merchandise m ON oi.Product_ID = m.Product_ID
+GROUP BY m.Product_Name, m.Product_Category
+ORDER BY Total_Sold DESC
+LIMIT 10;
+
+-- Q5: Get total revenue generated per seller
+SELECT s.Organization_Name,
+       SUM(oi.Quantity * oi.Price_at_Purchase) AS Revenue
+FROM Order_Item oi
+JOIN Merchandise m ON oi.Product_ID = m.Product_ID
+JOIN Seller s      ON m.Seller_ID   = s.Seller_ID
+GROUP BY s.Organization_Name
+ORDER BY Revenue DESC;
+
+-- Q6: Find products low on stock (quantity less than 10)
+SELECT Product_Name, Product_Category,
+       Available_Quantity, Price
+FROM Merchandise
+WHERE Available_Quantity < 10
+ORDER BY Available_Quantity ASC;
+
+-- Q7: Get all pending orders with shipping details
+SELECT o.Order_ID, u.Name AS Customer, o.Order_Date,
+       o.Shipping_Address, o.Payment_Service_Name
+FROM Orders o
+JOIN "User" u ON o.User_ID = u.User_ID
+WHERE o.Order_Status = 'Pending'
+ORDER BY o.Order_Date ASC;
+
+-- Q8: Count orders per payment method
+SELECT Payment_Service_Name,
+       COUNT(*) AS Total_Orders
+FROM Orders
+GROUP BY Payment_Service_Name
+ORDER BY Total_Orders DESC;
+
+-- Q9: Find users with abandoned active carts (no order in last 7 days)
+SELECT u.Name, u.Email, c.Cart_ID
+FROM Cart c
+JOIN "User" u ON c.User_ID = u.User_ID
+WHERE c.Cart_Status = 'active'
+  AND c.User_ID NOT IN (
+      SELECT User_ID FROM Orders
+      WHERE Order_Date >= CURRENT_DATE - INTERVAL '7 days'
+  );
+
+-- Q10: Products added to wishlists most frequently (top 5)
+SELECT m.Product_Name, COUNT(*) AS Wishlist_Count
+FROM Wishlist_Item wi
+JOIN Merchandise m ON wi.Product_ID = m.Product_ID
+GROUP BY m.Product_Name
+ORDER BY Wishlist_Count DESC
+LIMIT 5;
+
+-- Q11: Average order value per user
+SELECT u.Name,
+       ROUND(AVG(order_totals.total), 2) AS Avg_Order_Value
+FROM "User" u
+JOIN (
+    SELECT o.User_ID, o.Order_ID,
+           SUM(oi.Quantity * oi.Price_at_Purchase) AS total
+    FROM Orders o
+    JOIN Order_Item oi ON o.Order_ID = oi.Order_ID
+    GROUP BY o.User_ID, o.Order_ID
+) order_totals ON u.User_ID = order_totals.User_ID
+GROUP BY u.Name
+ORDER BY Avg_Order_Value DESC;
+
+-- Q12: Find orders delivered in the last 7 days
+SELECT o.Order_ID, u.Name, o.Order_Date,
+       o.Shipping_Address, o.Order_Status
+FROM Orders o
+JOIN "User" u ON o.User_ID = u.User_ID
+WHERE o.Order_Status = 'Delivered'
+  AND o.Order_Date >= CURRENT_DATE - INTERVAL '7 days';
+
+-- Q13: Products that have never been ordered
+SELECT m.Product_Name, m.Product_Category, m.Price
+FROM Merchandise m
+WHERE m.Product_ID NOT IN (
+    SELECT DISTINCT Product_ID FROM Order_Item
+);
+
+
+-- ============================================================
+-- SCENARIO 5: Fantasy League
+-- Leagues, fantasy teams, driver/team picks, and leaderboards.
+-- ============================================================
+
+-- Q1: List all active fantasy leagues with participant counts
+SELECT fl.League_Name, u.Name AS Created_By,
+       fl.Max_Participants,
+       COUNT(ft.Fantasy_Team_ID) AS Current_Participants
+FROM Fantasy_League fl
+JOIN "User" u       ON fl.Created_By = u.User_ID
+LEFT JOIN Fantasy_Team ft ON fl.League_ID = ft.League_ID
+WHERE fl.End_Date >= CURRENT_DATE
+GROUP BY fl.League_Name, u.Name, fl.Max_Participants
+ORDER BY Current_Participants DESC;
+
+-- Q2: Get the leaderboard for a specific fantasy league
+SELECT RANK() OVER (ORDER BY ft.Total_Points DESC) AS Position,
+       u.Name, ft.Team_Name, ft.Total_Points
+FROM Fantasy_Team ft
+JOIN Fantasy_League fl ON ft.League_ID = fl.League_ID
+JOIN "User" u          ON ft.User_ID   = u.User_ID
+WHERE fl.League_Name = 'Champions Cup 2024';
+
+-- Q3: Get all drivers picked by a specific fantasy team
+SELECT d.Driver_Name, d.Nationality, d.Points
+FROM Fantasy_Team_Driver ftd
+JOIN Fantasy_Team ft ON ftd.Fantasy_Team_ID = ft.Fantasy_Team_ID
+JOIN Driver d        ON ftd.Driver_ID       = d.Driver_ID
+WHERE ft.Team_Name = 'Speed Demons';
+
+-- Q4: Get all constructor teams picked by a specific fantasy team
+SELECT t.Team_Name, t.Championships_Won, t.Base_Location
+FROM Fantasy_Team_Team ftt
+JOIN Fantasy_Team ft ON ftt.Fantasy_Team_ID = ft.Fantasy_Team_ID
+JOIN Team t          ON ftt.Team_ID         = t.Team_ID
+WHERE ft.Team_Name = 'Speed Demons';
+
+-- Q5: Find the most picked driver across all fantasy leagues
+SELECT d.Driver_Name,
+       COUNT(*) AS Times_Picked
+FROM Fantasy_Team_Driver ftd
+JOIN Driver d ON ftd.Driver_ID = d.Driver_ID
+GROUP BY d.Driver_Name
+ORDER BY Times_Picked DESC
+LIMIT 5;
+
+-- Q6: Find leagues that are full (max participants reached)
+SELECT fl.League_Name, fl.Max_Participants,
+       COUNT(ft.Fantasy_Team_ID) AS Enrolled
+FROM Fantasy_League fl
+JOIN Fantasy_Team ft ON fl.League_ID = ft.League_ID
+GROUP BY fl.League_Name, fl.Max_Participants
+HAVING COUNT(ft.Fantasy_Team_ID) >= fl.Max_Participants;
+
+-- Q7: Get total fantasy points for each user across all leagues
+SELECT u.Name, SUM(ft.Total_Points) AS Grand_Total
+FROM Fantasy_Team ft
+JOIN "User" u ON ft.User_ID = u.User_ID
+GROUP BY u.Name
+ORDER BY Grand_Total DESC;
+
+-- Q8: Find users participating in more than one fantasy league
+SELECT u.Name, COUNT(DISTINCT ft.League_ID) AS Leagues_Joined
+FROM Fantasy_Team ft
+JOIN "User" u ON ft.User_ID = u.User_ID
+GROUP BY u.Name
+HAVING COUNT(DISTINCT ft.League_ID) > 1
+ORDER BY Leagues_Joined DESC;
+
+-- Q9: Leagues created by a specific user
+SELECT fl.League_Name, fl.Start_Date,
+       fl.End_Date, fl.Max_Participants
+FROM Fantasy_League fl
+JOIN "User" u ON fl.Created_By = u.User_ID
+WHERE u.Name = 'John Smith'
+ORDER BY fl.Start_Date DESC;
+
+-- Q10: Most popular constructor teams in fantasy picks
+SELECT t.Team_Name, COUNT(*) AS Times_Picked
+FROM Fantasy_Team_Team ftt
+JOIN Team t ON ftt.Team_ID = t.Team_ID
+GROUP BY t.Team_Name
+ORDER BY Times_Picked DESC;
+
+-- Q11: Fantasy leagues starting in the next 30 days
+SELECT League_Name, Start_Date, End_Date, Max_Participants
+FROM Fantasy_League
+WHERE Start_Date BETWEEN CURRENT_DATE
+  AND CURRENT_DATE + INTERVAL '30 days'
+ORDER BY Start_Date ASC;
+
+-- Q12: Average total points per fantasy team per league
+SELECT fl.League_Name,
+       ROUND(AVG(ft.Total_Points), 2) AS Avg_Team_Points
+FROM Fantasy_Team ft
+JOIN Fantasy_League fl ON ft.League_ID = fl.League_ID
+GROUP BY fl.League_Name
+ORDER BY Avg_Team_Points DESC;
+
+-- Q13: Fantasy teams that have no drivers assigned
+SELECT ft.Team_Name, u.Name AS Owner
+FROM Fantasy_Team ft
+JOIN "User" u ON ft.User_ID = u.User_ID
+WHERE ft.Fantasy_Team_ID NOT IN (
+    SELECT DISTINCT Fantasy_Team_ID FROM Fantasy_Team_Driver
+);
+
+
+-- ============================================================
+-- SCENARIO 6: Users, Reviews & Wishlists
+-- User activity, product reviews, ratings, wishlist behaviour.
+-- ============================================================
+
+-- Q1: Get all users from a specific country
+SELECT User_ID, Name, Email, Phone_No
+FROM "User"
+WHERE Country = 'United Kingdom'
+ORDER BY Name ASC;
+
+-- Q2: Get average product rating for all merchandise
+SELECT m.Product_Name,
+       ROUND(AVG(r.Rating), 1) AS Avg_Rating,
+       COUNT(r.Review_ID)      AS Total_Reviews
+FROM Review r
+JOIN Merchandise m ON r.Product_ID = m.Product_ID
+GROUP BY m.Product_Name
+ORDER BY Avg_Rating DESC;
+
+-- Q3: Find products with an average rating below 3
+SELECT m.Product_Name,
+       ROUND(AVG(r.Rating), 1) AS Avg_Rating
+FROM Review r
+JOIN Merchandise m ON r.Product_ID = m.Product_ID
+GROUP BY m.Product_Name
+HAVING AVG(r.Rating) < 3
+ORDER BY Avg_Rating ASC;
+
+-- Q4: Get most active reviewers (top 5 by review count)
+SELECT u.Name, COUNT(r.Review_ID) AS Reviews_Written
+FROM Review r
+JOIN "User" u ON r.User_ID = u.User_ID
+GROUP BY u.Name
+ORDER BY Reviews_Written DESC
+LIMIT 5;
+
+-- Q5: Get all reviews for a specific product with user names
+SELECT u.Name, r.Rating, r.Comment, r.Review_Date
+FROM Review r
+JOIN "User" u      ON r.User_ID   = u.User_ID
+JOIN Merchandise m ON r.Product_ID = m.Product_ID
+WHERE m.Product_Name = 'Red Bull Racing Cap'
+ORDER BY r.Review_Date DESC;
+
+-- Q6: Get users who have not written any review
+SELECT u.User_ID, u.Name, u.Email
+FROM "User" u
+WHERE u.User_ID NOT IN (
+    SELECT DISTINCT User_ID FROM Review
+);
+
+-- Q7: Get a user's complete wishlist with product details
+SELECT wl.Wishlist_Name, m.Product_Name,
+       m.Price, wi.Priority, wi.Date_Added
+FROM Wishlist_Item wi
+JOIN Wishlist wl   ON wi.Wishlist_ID = wl.Wishlist_ID
+JOIN Merchandise m ON wi.Product_ID  = m.Product_ID
+JOIN "User" u      ON wl.User_ID     = u.User_ID
+WHERE u.Name = 'Alice Johnson'
+ORDER BY wi.Priority ASC;
+
+-- Q8: Count total wishlist items per user
+SELECT u.Name, COUNT(wi.Product_ID) AS Wishlist_Items
+FROM Wishlist_Item wi
+JOIN Wishlist wl ON wi.Wishlist_ID = wl.Wishlist_ID
+JOIN "User" u    ON wl.User_ID    = u.User_ID
+GROUP BY u.Name
+ORDER BY Wishlist_Items DESC;
+
+-- Q9: Get reviews submitted in the last 7 days
+SELECT u.Name, m.Product_Name,
+       r.Rating, r.Comment, r.Review_Date
+FROM Review r
+JOIN "User" u      ON r.User_ID   = u.User_ID
+JOIN Merchandise m ON r.Product_ID = m.Product_ID
+WHERE r.Review_Date >= CURRENT_DATE - INTERVAL '7 days'
+ORDER BY r.Review_Date DESC;
+
+-- Q10: Find users who both reviewed and wishlisted the same product
+SELECT u.Name, m.Product_Name
+FROM Review r
+JOIN "User" u         ON r.User_ID   = u.User_ID
+JOIN Merchandise m    ON r.Product_ID = m.Product_ID
+JOIN Wishlist wl      ON wl.User_ID   = u.User_ID
+JOIN Wishlist_Item wi ON wi.Wishlist_ID = wl.Wishlist_ID
+                     AND wi.Product_ID  = m.Product_ID;
+
+-- Q11: List all products that received a 5-star review
+SELECT DISTINCT m.Product_Name, m.Price, m.Product_Category
+FROM Review r
+JOIN Merchandise m ON r.Product_ID = m.Product_ID
+WHERE r.Rating = 5
+ORDER BY m.Product_Name;
+
+-- Q12: Get the top-rated product per category
+SELECT DISTINCT ON (m.Product_Category)
+       m.Product_Category,
+       m.Product_Name,
+       ROUND(AVG(r.Rating) OVER
+             (PARTITION BY m.Product_ID), 1) AS Avg_Rating
+FROM Review r
+JOIN Merchandise m ON r.Product_ID = m.Product_ID
+ORDER BY m.Product_Category,
+         AVG(r.Rating) OVER (PARTITION BY m.Product_ID) DESC;
+
+-- Q13: Users who wishlisted high-priority items but never ordered them
+SELECT u.Name, m.Product_Name
+FROM Wishlist_Item wi
+JOIN Wishlist wl   ON wi.Wishlist_ID = wl.Wishlist_ID
+JOIN "User" u      ON wl.User_ID     = u.User_ID
+JOIN Merchandise m ON wi.Product_ID  = m.Product_ID
+WHERE wi.Priority = 1
+  AND m.Product_ID NOT IN (
+      SELECT oi.Product_ID
+      FROM Order_Item oi
+      JOIN Orders o ON oi.Order_ID = o.Order_ID
+      WHERE o.User_ID = u.User_ID
+  );

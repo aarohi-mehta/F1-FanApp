@@ -1,0 +1,233 @@
+-- ============================================================
+-- F1 FAN PLATFORM — DDL SCRIPTS (PostgreSQL)
+-- ============================================================
+
+
+-- ============================================================
+-- USER & SELLER
+-- ============================================================
+
+CREATE TABLE "User" (
+    User_ID  SERIAL PRIMARY KEY,
+    Name     VARCHAR(50) NOT NULL,
+    Email    VARCHAR(50) UNIQUE NOT NULL,
+    Phone_No VARCHAR(20),
+    Country  VARCHAR(20),
+    Address  TEXT
+);
+
+CREATE TABLE Seller (
+    Seller_ID            SERIAL PRIMARY KEY,
+    Organization_Name    VARCHAR(50) NOT NULL,
+    Organization_Address TEXT,
+    Contact_Person_Name  VARCHAR(50),
+    Contact_Number       VARCHAR(15),
+    Email                VARCHAR(50)
+);
+
+
+-- ============================================================
+-- TEAM & DRIVER
+-- ============================================================
+
+CREATE TABLE Team (
+    Team_ID           SERIAL PRIMARY KEY,
+    Team_Name         VARCHAR(50) NOT NULL,
+    Team_Principal    VARCHAR(50),
+    Base_Location     VARCHAR(50),
+    Championships_Won INT
+);
+
+CREATE TABLE Driver (
+    Driver_ID         SERIAL PRIMARY KEY,
+    Driver_Name       VARCHAR(50) NOT NULL,
+    Nationality       VARCHAR(50),
+    Date_of_Birth     DATE,
+    Career_Wins       INT,
+    Championships_Won INT,
+    Points            DECIMAL(10,3)
+);
+
+CREATE TABLE Driver_Team (
+    Driver_ID   INT,
+    Team_ID     INT,
+    Season_Year INT,
+    PRIMARY KEY (Driver_ID, Team_ID, Season_Year),
+    FOREIGN KEY (Driver_ID) REFERENCES Driver(Driver_ID),
+    FOREIGN KEY (Team_ID)   REFERENCES Team(Team_ID)
+);
+
+
+-- ============================================================
+-- RACE EVENTS & TICKETS
+-- ============================================================
+
+CREATE TABLE Race_Event (
+    Race_ID         SERIAL PRIMARY KEY,
+    Grand_Prix_Name VARCHAR(50),
+    Circuit_Name    VARCHAR(50),
+    Country         VARCHAR(50),
+    Race_Date       DATE
+);
+
+CREATE TABLE Race_Result (
+    Result_ID  SERIAL PRIMARY KEY,
+    Race_ID    INT,
+    Driver_ID  INT,
+    Rank       INT,
+    Time_Taken VARCHAR(20),
+    Laps       INT,
+    Points     DECIMAL(10,3),
+    FOREIGN KEY (Race_ID)   REFERENCES Race_Event(Race_ID),
+    FOREIGN KEY (Driver_ID) REFERENCES Driver(Driver_ID)
+);
+
+CREATE TABLE Ticket (
+    Ticket_ID           SERIAL PRIMARY KEY,
+    Race_ID             INT,
+    Seat_Category       VARCHAR(20),
+    Price               DECIMAL(10,3),
+    Ticket_Availability INT,
+    Booking_Date        DATE,
+    Quantity            INT,
+    FOREIGN KEY (Race_ID) REFERENCES Race_Event(Race_ID)
+);
+
+
+-- ============================================================
+-- MERCHANDISE
+-- ============================================================
+
+CREATE TABLE Merchandise (
+    Product_ID         SERIAL PRIMARY KEY,
+    Seller_ID          INT,
+    Product_Name       VARCHAR(50),
+    Description        TEXT,
+    Price              DECIMAL(10,3),
+    Available_Quantity INT,
+    Product_Category   VARCHAR(50),
+    Team_ID            INT,
+    FOREIGN KEY (Seller_ID) REFERENCES Seller(Seller_ID),
+    FOREIGN KEY (Team_ID)   REFERENCES Team(Team_ID)
+);
+
+
+-- ============================================================
+-- ORDERS
+-- ============================================================
+
+CREATE TABLE Orders (
+    Order_ID                 SERIAL PRIMARY KEY,
+    User_ID                  INT,
+    Order_Date               DATE,
+    Shipping_Address         TEXT,
+    Payment_Service_Name     VARCHAR(50),
+    Payment_Reference_Number VARCHAR(50),
+    Order_Status             VARCHAR(50),
+    FOREIGN KEY (User_ID) REFERENCES "User"(User_ID)
+);
+
+CREATE TABLE Order_Item (
+    Order_ID          INT,
+    Product_ID        INT,
+    Quantity          INT,
+    Price_at_Purchase DECIMAL(10,3),
+    PRIMARY KEY (Order_ID, Product_ID),
+    FOREIGN KEY (Order_ID)   REFERENCES Orders(Order_ID),
+    FOREIGN KEY (Product_ID) REFERENCES Merchandise(Product_ID)
+);
+
+
+-- ============================================================
+-- CART
+-- ============================================================
+
+CREATE TABLE Cart (
+    Cart_ID     SERIAL PRIMARY KEY,
+    User_ID     INT,
+    Cart_Status VARCHAR(20),
+    FOREIGN KEY (User_ID) REFERENCES "User"(User_ID)
+);
+
+CREATE TABLE Cart_Item (
+    Cart_ID    INT,
+    Product_ID INT,
+    Quantity   INT,
+    PRIMARY KEY (Cart_ID, Product_ID),
+    FOREIGN KEY (Cart_ID)    REFERENCES Cart(Cart_ID),
+    FOREIGN KEY (Product_ID) REFERENCES Merchandise(Product_ID)
+);
+
+
+-- ============================================================
+-- REVIEW & WISHLIST
+-- ============================================================
+
+CREATE TABLE Review (
+    Review_ID   SERIAL PRIMARY KEY,
+    User_ID     INT,
+    Product_ID  INT,
+    Rating      INT,
+    Comment     TEXT,
+    Review_Date DATE,
+    FOREIGN KEY (User_ID)    REFERENCES "User"(User_ID),
+    FOREIGN KEY (Product_ID) REFERENCES Merchandise(Product_ID)
+);
+
+CREATE TABLE Wishlist (
+    Wishlist_ID   SERIAL PRIMARY KEY,
+    Wishlist_Name VARCHAR(50),
+    User_ID       INT,
+    FOREIGN KEY (User_ID) REFERENCES "User"(User_ID)
+);
+
+CREATE TABLE Wishlist_Item (
+    Wishlist_ID INT,
+    Product_ID  INT,
+    Date_Added  DATE,
+    Priority    INT,
+    PRIMARY KEY (Wishlist_ID, Product_ID),
+    FOREIGN KEY (Wishlist_ID) REFERENCES Wishlist(Wishlist_ID),
+    FOREIGN KEY (Product_ID)  REFERENCES Merchandise(Product_ID)
+);
+
+
+-- ============================================================
+-- FANTASY LEAGUE
+-- ============================================================
+
+CREATE TABLE Fantasy_League (
+    League_ID        SERIAL PRIMARY KEY,
+    Created_By       INT,
+    League_Name      VARCHAR(50),
+    Max_Participants INT,
+    Start_Date       DATE,
+    End_Date         DATE,
+    FOREIGN KEY (Created_By) REFERENCES "User"(User_ID)
+);
+
+CREATE TABLE Fantasy_Team (
+    Fantasy_Team_ID SERIAL PRIMARY KEY,
+    League_ID       INT,
+    User_ID         INT,
+    Team_Name       VARCHAR(50),
+    Total_Points    DECIMAL(10,3),
+    FOREIGN KEY (League_ID) REFERENCES Fantasy_League(League_ID),
+    FOREIGN KEY (User_ID)   REFERENCES "User"(User_ID)
+);
+
+CREATE TABLE Fantasy_Team_Driver (
+    Fantasy_Team_ID INT,
+    Driver_ID       INT,
+    PRIMARY KEY (Fantasy_Team_ID, Driver_ID),
+    FOREIGN KEY (Fantasy_Team_ID) REFERENCES Fantasy_Team(Fantasy_Team_ID),
+    FOREIGN KEY (Driver_ID)       REFERENCES Driver(Driver_ID)
+);
+
+CREATE TABLE Fantasy_Team_Team (
+    Fantasy_Team_ID INT,
+    Team_ID         INT,
+    PRIMARY KEY (Fantasy_Team_ID, Team_ID),
+    FOREIGN KEY (Fantasy_Team_ID) REFERENCES Fantasy_Team(Fantasy_Team_ID),
+    FOREIGN KEY (Team_ID)         REFERENCES Team(Team_ID)
+);
